@@ -215,6 +215,59 @@ contract ExpirySettleHookTest is ForgeTest {
         }
     }
 
+    function test_configure_canBeRepeatedUntilThePoolIsInitialized() public {
+        PoolKey memory other = poolKey;
+        other.tickSpacing = 30;
+        PoolId otherId = other.toId();
+
+        ExpirySettleHook.Config memory first = _config();
+        hook.configure(other, first);
+
+        ExpirySettleHook.Config memory second = _config();
+        second.baseFee = BASE_FEE + 100;
+        hook.configure(other, second);
+        (,, uint24 baseFee,) = hook.configOf(otherId);
+        assertEq(baseFee, BASE_FEE + 100, "the last call before initialization wins");
+
+        manager.initialize(other, SQRT_PRICE_1_1);
+        vm.expectRevert(PoolConfigurable.PoolAlreadyInitialized.selector);
+        hook.configure(other, first);
+    }
+
+    function test_maturityIsCheckedWhenConfiguring_notWhenInitializing() public {
+        PoolKey memory other = poolKey;
+        other.tickSpacing = 10;
+        PoolId otherId = other.toId();
+
+        hook.configure(other, _config());
+
+        // Initialize after the configured maturity has already passed. Nothing rejects it.
+        vm.warp(maturity + 1);
+        manager.initialize(other, SQRT_PRICE_1_1);
+        assertTrue(hook.hasMatured(otherId), "the pool is born matured");
+
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                CustomRevert.WrappedError.selector,
+                address(hook),
+                IHooks.beforeSwap.selector,
+                abi.encodeWithSelector(ExpirySettleHook.Matured.selector, maturity),
+                abi.encodeWithSelector(Hooks.HookCallFailed.selector)
+            )
+        );
+        swap(other, true, -1e15, ZERO_BYTES);
+
+        (uint160 settledSqrt,) = hook.settlementPrice(otherId);
+        assertEq(settledSqrt, SQRT_PRICE_1_1, "its settlement price is the price it was initialized at");
+    }
+
+    function test_noSwapEverPaysExactlyTheSettlementFee() public {
+        // The ramp reaches settlementFee only at maturity, and swaps revert at maturity.
+        vm.warp(maturity - 1);
+        assertLt(hook.quoteFee(poolId), SETTLEMENT_FEE);
+        assertEq(hook.feeAt(poolId, maturity), SETTLEMENT_FEE);
+    }
+
     function _slot0() private view returns (uint160 sqrtPriceX96, int24 tick) {
         return (poolSqrtPrice(poolKey), _tick());
     }
