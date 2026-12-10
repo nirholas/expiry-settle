@@ -2,7 +2,7 @@
   "name": "expiry-settle",
   "version": "1.0.0",
   "private": true,
-  "description": "Gives a pool a maturity, and makes moving its price monotonically more expensive as that maturity approaches, so the settlement price is dearest to manipulate exactly when manipulating it would pay most.",
+  "description": "ExpirySettle is a Uniswap v4 hook that gives a pool a maturity: fees ramp up quadratically through a settlement window, swaps stop at maturity, and the final price is the settlement price. No oracle, no admin, unaudited.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -13,18 +13,22 @@
     "uniswap",
     "uniswap-v4",
     "uniswap-hooks",
+    "solidity",
+    "foundry",
     "defi",
     "amm",
-    "solidity",
-    "expiry",
-    "settlement",
     "dynamic-fee",
     "derivatives",
+    "settlement",
+    "expiry",
     "oracle-free"
   ],
   "scripts": {
     "build": "node web/build.mjs",
     "contracts:build": "forge build",
     "contracts:test": "forge test"
+  },
+  "bugs": {
+    "url": "https://github.com/nirholas/expiry-settle/issues"
   }
 }

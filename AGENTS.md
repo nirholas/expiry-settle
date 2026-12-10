@@ -1,55 +1,47 @@
 # AGENTS.md
 
-Operating notes for AI coding agents (Claude Code, Codex, Cursor, Copilot and others) working in this repository. Everything here is derived from the files actually in the tree, so trust it over guesses, and update it when the facts change.
+Notes for AI coding agents working in this repository. Everything here comes from the files in the tree.
 
 ## What this repository is
 
-Gives a pool a maturity, and makes moving its price monotonically more expensive as that maturity approaches, so the settlement price is dearest to manipulate exactly when manipulating it would pay most.
+ExpirySettle is a Uniswap v4 hook (Solidity 0.8.26, Foundry, EVM `cancun`). It claims `afterInitialize`, `beforeAddLiquidity` and `beforeSwap` (address mask `0x1880`), overrides the LP fee with a quadratic ramp from `baseFee` to `settlementFee` over the last `windowSeconds` before `maturity`, reverts swaps and liquidity adds from maturity on (removal is never blocked) and exposes the frozen price as `settlementPrice`. It has no owner and holds no funds. It is unaudited.
 
-- Homepage: https://expiry-settle.pages.dev
-- Source: https://github.com/nirholas/expiry-settle
-- Primary language: Solidity
-- License: Apache License 2.0 (see the LICENSE file)
+## Layout
 
-## Repository layout
-
-- `docs/`
-- `lib/`
-- `script/`
-- `src/`
-- `test/`
-- `web/`
-- `README.md`
-- `LICENSE`
-- `package.json`
-
-Tests live in `test/`. Add or update a test next to the code you change.
-
-## Setup
-
-```bash
-npm install
-```
+- `src/hooks/ExpirySettleHook.sol`: the hook. The NatSpec holds the summary, prior art and limitation that feed `hook.json` and the site.
+- `src/base/`: `ForgeFeeHook` (OpenZeppelin `BaseOverrideFee` plus metadata), `PoolConfigurable` (permissionless per-pool configuration, locked by pool initialization), `ForgeMetadata`.
+- `src/libraries/`: `FeeMath` (fee validation, clamped add), `Chains` (v4 `PoolManager` address per chain id).
+- `src/demo/` and `script/DeployLocal.s.sol`: faucet tokens, a router and a local-chain deploy for the site's demo.
+- `test/ExpirySettleHook.t.sol`: unit and fuzz tests against a real `PoolManager`. `test/utils/ForgeTest.sol` is the shared harness.
+- `script/Deploy.s.sol`: mines a CREATE2 salt and deploys.
+- `hook.json`: generated manifest (permissions, errors, deployments). `specURI()` points at its published copy.
+- `web/`: static site. `web/src/index.html` is the source, `web/build.mjs` writes `web/dist` (gitignored).
+- `docs/`: `deploying.md`, `integrating.md`. `lib/`: git submodules.
 
 ## Commands
 
-| Task | Command |
-|---|---|
-| build | `npm run build` |
+```bash
+git clone --recurse-submodules https://github.com/nirholas/expiry-settle
+forge build
+forge test            # 16 tests, fuzz runs 512 by default
+node web/build.mjs    # builds web/dist, no npm install needed
+```
 
-Run the test and lint commands above before you consider a change finished. If a command fails on code you did not touch, say so in your report instead of silently skipping it.
+There is no npm install step: `package.json` only names scripts that call `forge` and `node`.
 
-## Conventions
+## Rules
 
-- `.env` files are gitignored; never commit credentials, and read configuration from environment variables.
-- Commit messages follow Conventional Commits (`type(scope): summary`), matching the existing history.
-- Read the surrounding code before adding to it, and match its naming, file organisation and error-handling style.
-- Keep `README.md` accurate: if a change alters behaviour, commands or configuration, update the docs in the same commit.
-- Do not leave TODO comments, stub functions, placeholder data or commented-out code behind. Finish what you start or leave it out.
-- Small, focused commits with a subject line that describes the change, not the act of committing.
+- A change to a permission flag changes the required address bits (`0x1880`). Update `Deploy.s.sol` `FLAGS`, the test's `deployHookTo` flags, `hook.json` and the README together.
+- `configure` is locked by pool initialization only, so a second call before `initialize` overwrites the first. Do not describe it as one-shot.
+- The maturity is checked against the time of the `configure` call, not of `initialize`. A pool initialized after its maturity is born matured.
+- No swap ever pays exactly `settlementFee`: the ramp reaches it at maturity, when swaps already revert.
+- Liquidity removal must stay unblocked after maturity.
+- Do not describe the hook as deployed, audited or production-ready. The addresses in `hook.json` marked `deterministic` have no code at them.
+- Never commit `.env` or a private key. `PRIVATE_KEY` and `RPC_URL` come from the environment.
+- Do not add GitHub Actions workflows.
+- Commit messages follow `type(scope): what changed and why`.
 
 ## Where to raise things
 
-- Bugs and feature requests: https://github.com/nirholas/expiry-settle/issues
-- Questions and ideas: https://github.com/nirholas/expiry-settle/discussions
-- Security issues: report privately at https://github.com/nirholas/expiry-settle/security/advisories/new, never in a public issue.
+- Bugs and ideas: https://github.com/nirholas/expiry-settle/issues
+- Security issues: https://github.com/nirholas/expiry-settle/security/advisories/new, never a public issue.

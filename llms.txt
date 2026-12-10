@@ -1,12 +1,13 @@
 # expiry-settle
 
-> Gives a pool a maturity, and makes moving its price monotonically more expensive as that maturity approaches, so the settlement price is dearest to manipulate exactly when manipulating it would pay most.
+> ExpirySettle is a Uniswap v4 hook that gives a pool a maturity: fees ramp up quadratically through a settlement window, swaps stop at maturity, and the final price is the settlement price. No oracle, no admin, unaudited.
 
-expiry-settle is an open-source repository by nirholas, part of the three.ws ecosystem.
+expiry-settle is an open-source Uniswap v4 hook (Solidity, Foundry, Apache-2.0) by nirholas, part of the three.ws ecosystem. Not deployed, not audited.
 
 ## Docs
 
 - [README](https://github.com/nirholas/expiry-settle/blob/HEAD/README.md): install, usage and reference
+- [What it does](https://github.com/nirholas/expiry-settle/blob/HEAD/README.md#what-it-does)
 - [How it works](https://github.com/nirholas/expiry-settle/blob/HEAD/README.md#how-it-works)
 - [Prior art](https://github.com/nirholas/expiry-settle/blob/HEAD/README.md#prior-art)
 - [Where it does not help](https://github.com/nirholas/expiry-settle/blob/HEAD/README.md#where-it-does-not-help)
@@ -15,6 +16,7 @@ expiry-settle is an open-source repository by nirholas, part of the three.ws eco
 - [The callbacks it claims](https://github.com/nirholas/expiry-settle/blob/HEAD/README.md#the-callbacks-it-claims)
 - [It says what it is, on-chain](https://github.com/nirholas/expiry-settle/blob/HEAD/README.md#it-says-what-it-is-on-chain)
 - [Build and test](https://github.com/nirholas/expiry-settle/blob/HEAD/README.md#build-and-test)
+- [FAQ](https://github.com/nirholas/expiry-settle/blob/HEAD/README.md#faq)
 - [AGENTS.md](https://github.com/nirholas/expiry-settle/blob/HEAD/AGENTS.md): guidance for coding agents
 - [Full text for LLMs](https://github.com/nirholas/expiry-settle/blob/HEAD/llms-full.txt): the README inlined
 
